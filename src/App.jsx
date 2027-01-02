@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import './App.css';
-import { DEFAULT_VIBE, VIBES } from './constants/vibes.js';
-import { compressImage } from './utils/compressImage.js';
-import UploadZone from './components/UploadZone.jsx';
-import VibeSelector from './components/VibeSelector.jsx';
-import LoadingState from './components/LoadingState.jsx';
-import ResultCard from './components/ResultCard.jsx';
-import RejectionCard from './components/RejectionCard.jsx';
+import { useEffect, useRef, useState } from "react";
+import "./App.css";
+import { DEFAULT_VIBE, VIBES } from "./constants/vibes.js";
+import { compressImage } from "./utils/compressImage.js";
+import UploadZone from "./components/UploadZone.jsx";
+import VibeSelector from "./components/VibeSelector.jsx";
+import LoadingState from "./components/LoadingState.jsx";
+import ResultCard from "./components/ResultCard.jsx";
+import RejectionCard from "./components/RejectionCard.jsx";
 
 function formatApiError(payload, status) {
   const baseMessage =
-    (payload && typeof payload.error === 'string' && payload.error.trim()) ||
+    (payload && typeof payload.error === "string" && payload.error.trim()) ||
     `Request failed with status ${status}. Please try again.`;
 
-  if (payload?.details && typeof payload.details === 'object') {
+  if (payload?.details && typeof payload.details === "object") {
     const firstDetail = Object.values(payload.details)
       .flat()
-      .find((msg) => typeof msg === 'string' && msg.trim().length > 0);
+      .find((msg) => typeof msg === "string" && msg.trim().length > 0);
     if (firstDetail) {
       return `${baseMessage} ${firstDetail}`;
     }
@@ -27,7 +27,7 @@ function formatApiError(payload, status) {
 
 export default function App() {
   const [imageData, setImageData] = useState(null);
-  const [fileName, setFileName] = useState('');
+  const [fileName, setFileName] = useState("");
   const [vibe, setVibe] = useState(DEFAULT_VIBE);
   const [analyzedVibe, setAnalyzedVibe] = useState(DEFAULT_VIBE);
   const [isCompressing, setIsCompressing] = useState(false);
@@ -58,7 +58,7 @@ export default function App() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Could not process that image. Please try another photo.'
+          : "Could not process that image. Please try another photo.",
       );
     } finally {
       setIsCompressing(false);
@@ -68,7 +68,7 @@ export default function App() {
   const handleClearPhoto = () => {
     abortControllerRef.current?.abort();
     setImageData(null);
-    setFileName('');
+    setFileName("");
     setResult(null);
     setError(null);
     setIsLoading(false);
@@ -86,10 +86,10 @@ export default function App() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/analyze-pet', {
-        method: 'POST',
+      const response = await fetch("/api/analyze-pet", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           imageBase64: imageData.imageBase64,
@@ -106,27 +106,35 @@ export default function App() {
         payload = null;
       }
 
+      if (response.status === 429) {
+        setResult(null);
+        setError("Whoa, slow down! Too many mind-reads in a minute — please wait 60 seconds and try again.");
+        return;
+      }
+
       if (!response.ok) {
         setResult(null);
         setError(formatApiError(payload, response.status));
         return;
       }
 
-      if (!payload || typeof payload.is_pet !== 'boolean') {
+      if (!payload || typeof payload.is_pet !== "boolean") {
         setResult(null);
-        setError('Received an unexpected response from the server. Please try again.');
+        setError(
+          "Received an unexpected response from the server. Please try again.",
+        );
         return;
       }
 
       setResult(payload);
       setAnalyzedVibe(targetVibe);
     } catch (err) {
-      if (err?.name === 'AbortError') {
+      if (err?.name === "AbortError") {
         return;
       }
       setResult(null);
       setError(
-        'Could not reach PetMind right now. Check your connection and try again.'
+        "Could not reach PetMind right now. Check your connection and try again.",
       );
     } finally {
       if (abortControllerRef.current === controller) {
@@ -169,7 +177,9 @@ export default function App() {
           </p>
         </header>
 
-        <main style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <main
+          style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
+        >
           <form className="composer-card" onSubmit={handleSubmit} noValidate>
             <UploadZone
               imageData={imageData}
@@ -192,11 +202,9 @@ export default function App() {
               className="btn btn-primary"
               disabled={!canSubmit}
             >
-              <span aria-hidden="true">{isLoading ? '🔮' : '🧠'}</span>
+              <span aria-hidden="true">{isLoading ? "🔮" : "🧠"}</span>
               <span>
-                {isLoading
-                  ? "Reading Your Pet's Mind…"
-                  : "Read My Pet's Mind"}
+                {isLoading ? "Reading Your Pet's Mind…" : "Read My Pet's Mind"}
               </span>
             </button>
           </form>
